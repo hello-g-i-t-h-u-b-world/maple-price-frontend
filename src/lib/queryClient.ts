@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { QueryClient } from "@tanstack/react-query";
 import { getErrorStatus } from "@/api/client";
 

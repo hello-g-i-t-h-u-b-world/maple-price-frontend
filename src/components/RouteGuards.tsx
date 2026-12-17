@@ -1,3 +1,4 @@
+// [예제 수정] 바꾼 곳: 로그인한 사용자가 로그인·회원가입에 오면 /games 대신 /items로 보냄
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useIsLoggedIn } from "@/stores/authStore";
 
@@ -14,6 +15,6 @@ export function ProtectedRoute() {
 /** 로그인한 사용자는 들어갈 필요 없는 화면 (로그인, 회원가입) */
 export function GuestRoute() {
   const isLoggedIn = useIsLoggedIn();
-  if (isLoggedIn) return <Navigate to="/games" replace />;
+  if (isLoggedIn) return <Navigate to="/items" replace />;
   return <Outlet />;
 }

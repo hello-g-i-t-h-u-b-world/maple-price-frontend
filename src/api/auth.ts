@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { api } from "./client";
 import type { AuthRequest, TokenResponse } from "@/types/api";
 

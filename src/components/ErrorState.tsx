@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 

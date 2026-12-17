@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { setAuthFailureHandler } from "@/api/client";

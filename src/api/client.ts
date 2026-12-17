@@ -1,3 +1,4 @@
+// [예제 그대로]
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/stores/authStore";
 import type { ErrorResponse, TokenResponse } from "@/types/api";

@@ -1,3 +1,4 @@
+// [예제 수정] 바꾼 곳: 돌아가는 곳을 /games → /items
 import { Link } from "react-router";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -6,7 +7,7 @@ export default function NotFoundPage({ message = "페이지를 찾을 수 없습
     <div className="flex flex-col items-center gap-4 py-24 text-center">
       <p className="text-5xl font-bold">404</p>
       <p className="text-muted-foreground">{message}</p>
-      <Link to="/games" className={buttonVariants()}>
+      <Link to="/items" className={buttonVariants()}>
         목록으로 돌아가기
       </Link>
     </div>

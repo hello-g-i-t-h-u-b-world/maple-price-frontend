@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { authApi } from "@/api/auth";

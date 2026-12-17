@@ -1,3 +1,4 @@
+// [예제 수정] 바꾼 곳: 로그인 뒤 기본 이동 화면을 /games → /items
 import { Link, useLocation, useNavigate } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AuthForm } from "@/components/AuthForm";
@@ -36,7 +37,7 @@ export default function LoginPage() {
       }
       onSubmit={(values) =>
         login.mutate(values, {
-          onSuccess: () => navigate(state?.from ?? "/games", { replace: true }),
+          onSuccess: () => navigate(state?.from ?? "/items", { replace: true }),
         })
       }
     />

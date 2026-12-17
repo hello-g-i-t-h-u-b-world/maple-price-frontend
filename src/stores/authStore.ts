@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { TokenResponse } from "@/types/api";

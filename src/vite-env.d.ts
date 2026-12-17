@@ -1,3 +1,4 @@
+// [예제 그대로]
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {

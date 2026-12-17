@@ -1,262 +1,111 @@
-# PRD — 게임 컬렉션 프론트엔드 (w26w14-frontend)
+# PRD — 메이플 경매장 시세 프론트엔드 (maple-price-frontend)
 
 ## 1. 개요
 
 | 항목 | 내용 |
 |---|---|
-| 목적 | 로그인한 사용자가 자신이 좋아하는 게임을 이미지와 함께 등록·조회·수정·삭제하는 웹 앱 |
-| 백엔드 | Spring Boot + JPA (`w26w14-backend`), DB는 Supabase PostgreSQL, 인증은 Supabase Auth(JWT) |
-| API 명세 | `api-1.json` (OpenAPI 3) |
-| 기본 API 주소 | 개발: `http://localhost:8080` (환경변수 `VITE_API_BASE_URL`) |
-| 프론트 주소 | 개발: `http://localhost:5173` (백엔드 CORS 허용 Origin과 같아야 함) |
+| 목적 | 메이플스토리 경매장 아이템의 최저가와 시세(최근 30일 체결가 중앙값)를 아이콘과 함께 보여 주고, 로그인한 사용자의 관심 아이템 조건에 맞는 싼 매물을 추천한다 |
+| 백엔드 | `maple-price-backend` (Kotlin + Spring Boot + JPA, Supabase PostgreSQL, Supabase Auth JWT) |
+| API 문서 | 백엔드의 `/scalar` (OpenAPI) |
+| API 주소 | 환경변수 `VITE_API_BASE_URL` (내 PC: `http://localhost:8080`, 배포: `https://maple-price-backend.onrender.com`) |
+| 프론트 주소 | 개발 `http://localhost:5173` (백엔드 `CORS_ORIGIN`에 들어 있어야 함) |
 
-### 1.1 기술 제약 (필수)
+### 1.1 기술 제약 (수업 예제와 같음)
 
-- **React Router** (v8, 이미 설치됨): 라우팅, 보호 라우트
-- **Zustand**: 인증 상태(토큰, 로그인 여부) 전역 관리
-- **TanStack Query**: 서버 상태(게임 목록/상세) 조회·캐싱·뮤테이션
-- **Axios**: HTTP 클라이언트, 인터셉터로 토큰 첨부·재발급
-- **Tailwind CSS** (v4, 이미 설치됨): 전체 스타일링
-- **이미지 출력**: 게임 `image` URL을 목록 카드와 상세 화면에 표시
-- 백엔드: Spring Boot JPA, Supabase Database (구축 완료)
-
-추가 설치: `pnpm add zustand @tanstack/react-query axios`
+- **React Router v8**: 공개 라우트(아이템) + 보호 라우트(관심 아이템·추천) + 게스트 라우트(로그인·회원가입)
+- **Zustand**: `authStore`(토큰, 예제 그대로), `filterStore`(분류·검색어·정렬·할인율 기준, localStorage 유지)
+- **TanStack Query**: 조회 `useQuery`, 관심 아이템 `useMutation` + 캐시 무효화
+- **Axios**: 예제 `client.ts`(토큰 첨부·401 시 재발급 인터셉터) 그대로
+- **Tailwind CSS v4 + shadcn/ui**: 카드 그리드, 표, 가격 추이 막대(차트 라이브러리 없이)
+- **이미지 출력**: 아이템 `image`(아이콘 URL)를 목록 카드·상세·관심 아이템·추천 매물에 표시
 
 ---
 
-## 2. 사용자 시나리오
+## 2. Use Case
 
-1. 사용자는 이메일/비밀번호로 **회원가입**한다.
-2. **로그인**하면 Access/Refresh Token을 받고 게임 목록 화면으로 이동한다.
-3. **게임 목록**에서 자신이 등록한 게임을 이미지 카드 그리드로 본다 (최신 등록순).
-4. **게임 등록** 폼에서 이름·장르·이미지 URL·설명을 입력해 추가한다.
-5. 카드를 눌러 **상세**를 보고, **수정**하거나 **삭제**한다.
-6. Access Token이 만료되면 자동으로 재발급되고, 재발급도 실패하면 로그인 화면으로 이동한다.
-7. **로그아웃**하면 토큰을 지우고 로그인 화면으로 이동한다.
-
----
-
-## 3. 화면 및 라우트
-
-| 경로 | 화면 | 접근 | 주요 기능 |
-|---|---|---|---|
-| `/login` | 로그인 | 비로그인 전용 | 이메일/비밀번호 입력, 회원가입 링크 |
-| `/signup` | 회원가입 | 비로그인 전용 | 이메일/비밀번호 입력, 완료 후 `/login`으로 이동 |
-| `/` → `/games` | 게임 목록 | 로그인 필요 | 이미지 카드 그리드, 등록 버튼, 빈 목록 안내 |
-| `/games/new` | 게임 등록 | 로그인 필요 | 등록 폼 + 이미지 미리보기 |
-| `/games/:id` | 게임 상세 | 로그인 필요 | 큰 이미지, 정보, 수정/삭제 버튼 |
-| `/games/:id/edit` | 게임 수정 | 로그인 필요 | 기존 값이 채워진 폼 + 이미지 미리보기 |
-| `*` | 404 | 모두 | 목록으로 돌아가기 링크 |
-
-- 공통 레이아웃: 상단 헤더(앱 이름, 로그인 상태에 따라 로그아웃 버튼)
-- 보호 라우트: 로그인하지 않았으면 `/login`으로 리다이렉트, 로그인 상태로 `/login`·`/signup` 접근 시 `/games`로 리다이렉트
+| UC | 이름 | 사용자 입장 설명 | 화면 | 로그인 |
+|---|---|---|---|---|
+| UC1 | 아이템 목록 보기 | 부위·이름으로 아이템을 찾고, 아이콘과 함께 최저가·시세를 한눈에 본다 | `/items` | 불필요 |
+| UC2 | 아이템 상세 보기 | 한 아이템의 시세·최저가 추이·최근 체결과, 시세보다 싼 매물을 본다 | `/items/:id` | 불필요 |
+| UC3 | 회원가입·로그인·로그아웃 | 계정을 만들고 로그인해 내 관심 아이템을 쓴다 | `/signup`, `/login` | — |
+| UC4 | 관심 아이템 관리 | 사고 싶은 아이템을 조건(성·잠재 %·목표가)과 함께 등록·조회·수정·삭제한다 | `/watches`, `/watches/new`, `/watches/:id/edit` | 필요 |
+| UC5 | 추천 매물 보기 | 관심 아이템 조건에 맞고 목표가 이하이거나 시세보다 충분히 싼 매물을 본다 | `/deals` | 필요 |
 
 ---
 
-## 4. API 명세 요약 (api-1.json 기준)
+## 3. 화면과 라우트
 
-### 4.1 인증 (`/api/v1/auth`, 토큰 불필요)
-
-| 메서드 | 경로 | 요청 본문 | 응답 |
+| 경로 | 화면 | 접근 | 구현 |
 |---|---|---|---|
-| POST | `/api/v1/auth/signup` | `AuthRequest` | 객체 (가입 결과) |
-| POST | `/api/v1/auth/login` | `AuthRequest` | `SupabaseTokenResponse` |
-| POST | `/api/v1/auth/refresh` | `{ refreshToken }` | `SupabaseTokenResponse` |
-| POST | `/api/v1/auth/logout` | 없음 (헤더 `Authorization: Bearer <token>`) | 200 |
+| `/` | `/items`로 이동 | 모두 | 3일차 |
+| `/items` | 아이템 목록 | 모두 | 3일차 |
+| `/items/:id` | 아이템 상세 | 모두 | 3일차 |
+| `/login`, `/signup` | 로그인·회원가입 (예제), 로그인 뒤 원래 가려던 곳으로 | 비로그인 전용 | 예제 |
+| `/watches` | 내 관심 아이템 | 로그인 필요 | 4일차 |
+| `/watches/new?itemId=` | 관심 아이템 등록 (상세에서 오면 아이템이 골라져 있음) | 로그인 필요 | 4일차 |
+| `/watches/:id/edit` | 관심 아이템 수정 | 로그인 필요 | 4일차 |
+| `/deals` | 추천 매물 | 로그인 필요 | 4일차 |
+| `*` | 404 | 모두 | 예제 |
 
-### 4.2 게임 (`/api/v1/games`, 모두 `Authorization: Bearer <access_token>` 필요)
+헤더: 앱 이름 · 메뉴(아이템, 4일차에 추천 매물·관심 아이템) · 로그인 버튼 또는 이메일 + 로그아웃.
 
-| 메서드 | 경로 | 요청 본문 | 응답 |
-|---|---|---|---|
-| GET | `/api/v1/games` | — | `GameResponse[]` (내 게임, 최신순) |
-| GET | `/api/v1/games/{id}` | — | `GameResponse` |
-| POST | `/api/v1/games` | `CreateGameRequest` | `GameResponse` (**201 Created**) |
-| PUT | `/api/v1/games/{id}` | `UpdateGameRequest` | `GameResponse` |
-| DELETE | `/api/v1/games/{id}` | — | 204 No Content |
+---
 
-> 명세에는 POST 응답이 200으로 적혀 있지만 실제 백엔드는 201을 반환합니다. 2xx 전체를 성공으로 처리하세요.
+## 4. API (백엔드 `/api/v1`)
 
-### 4.3 TypeScript 타입
-
-```ts
-// app/types/api.ts
-export interface AuthRequest { email: string; password: string }
-
-export interface TokenResponse {
-  access_token: string;
-  refresh_token: string;
-  expires_in: number;
-  token_type: string;
-}
-
-export interface Game {
-  id: string;            // uuid
-  createdAt: string;     // ISO date-time
-  userId: string;        // uuid
-  name: string;
-  genre: string;
-  image: string;         // 이미지 URL
-  description: string | null;
-}
-
-export interface GameInput {   // Create / Update 공통
-  name: string;          // 필수
-  genre: string;         // 필수
-  image: string;         // 필수 (URL)
-  description?: string | null;
-}
-
-export interface ErrorResponse {
-  timestamp: string;
-  status: number;
-  error: string;
-  message: string;
-}
-```
-
-### 4.4 에러 응답
-
-모든 에러는 `ErrorResponse` 형식이며, 화면에는 `message`를 그대로 표시합니다.
-
-| 상태 | 의미 | 프론트 처리 |
+| 메서드·경로 | 응답 | 로그인 |
 |---|---|---|
-| 400 | 검증 실패 (`name: 게임 이름은 필수입니다.` 등) | 폼 아래 에러 메시지 |
-| 401 | 토큰 없음/만료, 로그인 실패 | 토큰 재발급 시도 → 실패 시 로그아웃 후 `/login` |
-| 403 | 권한 없음 | 안내 메시지 |
-| 404 | 게임 없음 | 404 안내 + 목록으로 이동 링크 |
-| 422 | 이미 가입된 이메일 | 회원가입 폼 에러 |
-| 500 | 서버 오류 | "잠시 후 다시 시도" 토스트/메시지 |
+| GET `/items?category=&keyword=` | `ItemSummary[]` 이름순 | 불필요 |
+| GET `/items/categories` | `string[]` 상위 분류 | 불필요 |
+| GET `/items/{id}` | `ItemDetail` (요약 + `history` + `recentSales` 10건) | 불필요 |
+| GET `/items/{id}/listings?dealPct=15` | `Listing[]` 가격순, `discountPct`·`isDeal` 포함 | 불필요 |
+| POST `/auth/signup`, `/auth/login`, `/auth/refresh`, `/auth/logout` | 예제와 같음 | — |
+| GET·POST `/watches`, GET·PUT·DELETE `/watches/{id}` | `WatchResponse` (등록 201, 삭제 204) | 필요 |
+| GET `/watches/deals?dealPct=15` | `DealResponse[]` 할인율 큰 순 | 필요 |
+
+- 가격은 모두 **메소 단위 정수**. 화면은 `lib/format.ts`로 억·만 단위로 보여 준다(98억, 112억 5,000만).
+- `dealPct`(할인율 기준)는 0~90, 범위 밖이면 400. 화면은 입력을 0~90으로 맞춰서 보낸다.
+- 에러는 예제 `ErrorResponse`, 화면에는 `message`를 그대로 보여 준다. 없는 아이템·잘못된 id는 404 화면.
 
 ---
 
 ## 5. 기능 요구사항
 
-### 5.1 인증 (Zustand + Axios)
+### 5.1 아이템 목록 (UC1)
 
-- **F-A1 로그인**: 성공 시 `access_token`, `refresh_token`을 Zustand store에 저장하고 `persist` 미들웨어로 localStorage에 유지. `/games`로 이동.
-- **F-A2 회원가입**: 성공 시 "가입 완료, 로그인해 주세요" 안내 후 `/login` 이동. (Supabase 이메일 인증이 켜져 있으면 메일 확인 안내 문구 표시)
-- **F-A3 토큰 첨부**: Axios 요청 인터셉터가 store의 access token을 `Authorization: Bearer ...`로 붙인다.
-- **F-A4 자동 재발급**: 응답 인터셉터가 401을 받으면 `/auth/refresh`를 **한 번만** 호출해 토큰을 갱신하고 원래 요청을 재시도한다. 동시에 여러 요청이 401이면 재발급 요청은 하나만 보내고 나머지는 대기한다. 재발급도 실패하면 store를 비우고 `/login`으로 이동.
-- **F-A5 로그아웃**: `/auth/logout` 호출(실패해도 무시) → store 초기화 → `queryClient.clear()` → `/login` 이동.
+- 분류 버튼(전체 + `/items/categories`), 검색창(입력이 300ms 멈추면 조회), 정렬(이름순 / 최저가 낮은 순 / 시세 대비 할인 큰 순).
+- 분류·검색어는 서버 조회 조건(쿼리 키에 포함), 정렬은 받은 목록을 화면에서.
+- 필터는 `filterStore`(persist)에 있어 새로고침해도 유지된다.
+- 카드: 아이콘(픽셀 그대로 확대), 이름, 부위 배지, 최저가(매물 수), 시세, 최저가가 시세보다 싸면 "시세보다 n% 쌈" 배지.
+- 로딩은 스켈레톤 카드 8개, 결과가 없으면 "조건에 맞는 아이템이 없어요" + 필터 초기화.
 
-```ts
-// app/stores/authStore.ts (개요)
-interface AuthState {
-  accessToken: string | null;
-  refreshToken: string | null;
-  isLoggedIn: () => boolean;
-  setTokens: (t: TokenResponse) => void;
-  clear: () => void;
-}
-```
+### 5.2 아이템 상세 (UC2)
 
-### 5.2 게임 (TanStack Query)
+- 요청 두 개: ① 상세(요약·추이·최근 체결) ② 매물(할인율 기준 포함). 기준을 바꾸면 ②만 다시 받는다.
+- 요약 세 칸: 최저가(시세 대비), 시세(체결 n건), 매물 수.
+- 날짜별 최저가 막대: 가장 비싼 날을 100%로, 가장 싼 날은 초록, 막대 위에 억 단위 값.
+- 매물 표: 가격·스타포스·잠재·에디셔널·잠재 %·시세 대비. 추천 매물(`isDeal`)은 행 강조 + "추천" 배지. 표는 표 안에서만 가로 스크롤.
+- 할인율 기준 입력(0~90%)은 추천 매물 화면과 같은 값을 쓴다(`filterStore.dealPct`).
+- 최근 체결 10건 표(한국 시간).
 
-Query Key 규칙: `['games']` (목록), `['games', id]` (상세)
+### 5.3 인증 (UC3, 예제 그대로)
 
-| ID | 기능 | 훅 | 성공 후 처리 |
-|---|---|---|---|
-| F-G1 | 목록 조회 | `useGames()` → `useQuery` | — |
-| F-G2 | 상세 조회 | `useGame(id)` → `useQuery` | — |
-| F-G3 | 등록 | `useCreateGame()` → `useMutation` | `['games']` 무효화, 상세 페이지로 이동 |
-| F-G4 | 수정 | `useUpdateGame(id)` | `['games']`, `['games', id]` 무효화, 상세로 이동 |
-| F-G5 | 삭제 | `useDeleteGame()` | 확인 대화상자 → 삭제 → `['games']` 무효화, 목록으로 이동 |
+- 로그인하면 토큰을 `authStore`(persist)에 저장, 401이면 재발급 한 번 시도 후 재시도, 실패하면 `/login`.
+- 로그아웃: 토큰과 쿼리 캐시를 지우고 `/login`.
 
-- 로딩 중에는 스켈레톤 카드, 에러 시 에러 메시지 + 다시 시도 버튼.
-- 목록이 비어 있으면 "아직 등록한 게임이 없어요" + 등록 버튼.
-- 뮤테이션 진행 중에는 제출 버튼 비활성화.
+### 5.4 관심 아이템·추천 매물 (UC4·UC5, 4일차)
 
-### 5.3 폼 검증 (클라이언트)
-
-| 필드 | 규칙 |
-|---|---|
-| email | 필수, 이메일 형식 |
-| password | 필수, 6자 이상 (Supabase 기본 정책) |
-| name | 필수, 공백만 입력 불가 |
-| genre | 필수 |
-| image | 필수, `http://` 또는 `https://`로 시작하는 URL |
-| description | 선택 (비우면 `null`로 전송), 여러 줄 입력 |
-
-서버 400 응답의 `message`도 폼 상단에 표시합니다.
-
-### 5.4 이미지 출력
-
-- 목록 카드: 16:9 또는 4:3 비율 썸네일, `object-cover`, `loading="lazy"`.
-- 상세: 큰 이미지 + 이름·장르 배지·설명·등록일(`createdAt`을 `YYYY.MM.DD`로 표시).
-- 등록/수정 폼: 이미지 URL 입력 시 즉시 미리보기.
-- 이미지 로딩 실패(`onError`) 시 회색 플레이스홀더와 "이미지를 불러올 수 없음" 표시.
-- `alt`는 게임 이름.
+- 관심 아이템 카드: 아이콘, 이름, 조건 요약, 메모, 시세, 조건에 맞는 최저가, "추천 n건".
+- 등록·수정 폼: 아이템 선택(아이콘 미리보기), 목표가(억 단위 입력), 최소 스타포스, 최소 잠재 %, 메모(200자).
+- 뮤테이션이 성공하면 `['watches']`·`['deals']` 무효화. 삭제는 확인 대화상자.
+- 추천 매물 표: 아이콘+이름, 가격, 성, 잠재, 시세 대비, 이유 배지, 관심 아이템 메모.
 
 ---
 
-## 6. UI 가이드 (Tailwind CSS)
-
-- 반응형 카드 그리드: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`, 최대 폭 `max-w-6xl mx-auto px-4`.
-- 카드: 이미지 + 이름 + 장르 배지, hover 시 살짝 확대/그림자.
-- 버튼: 주요(채움), 보조(테두리), 위험(빨강) 3종 공통 컴포넌트.
-- 다크 모드: Tailwind `dark:` 변형 지원 (기존 템플릿 유지).
-- 모바일 375px 폭에서 가로 스크롤이 생기지 않을 것.
-
----
-
-## 7. 폴더 구조 (제안)
-
-```
-app/
-  api/
-    client.ts          # axios 인스턴스 + 인터셉터
-    auth.ts            # login, signup, refresh, logout
-    games.ts           # getGames, getGame, createGame, updateGame, deleteGame
-  hooks/
-    useGames.ts        # TanStack Query 훅
-  stores/
-    authStore.ts       # Zustand
-  types/
-    api.ts
-  components/
-    Header.tsx  GameCard.tsx  GameForm.tsx  GameImage.tsx  ProtectedRoute.tsx
-  routes/
-    login.tsx  signup.tsx  games.tsx  game-new.tsx  game-detail.tsx  game-edit.tsx  not-found.tsx
-  routes.ts
-  root.tsx             # QueryClientProvider 설정
-```
-
-환경변수 `.env`:
-```
-VITE_API_BASE_URL=http://localhost:8080
-```
-
----
-
-## 8. 비기능 요구사항
+## 6. 비기능 요구사항
 
 - TypeScript strict, `pnpm typecheck` 통과.
-- 토큰은 콘솔이나 URL에 남기지 않는다.
-- 백엔드 CORS: 프론트 Origin을 백엔드 `CORS_ORIGIN` 환경변수에 등록 (기본값 `http://localhost:5173`).
-- SSR 사용 시 localStorage 접근은 클라이언트에서만 (`react-router.config.ts`에서 `ssr: false`로 SPA 모드 권장).
-
----
-
-## 9. 완료 기준 (Acceptance Criteria)
-
-- [ ] 회원가입 → 로그인 → 목록 화면 진입이 된다.
-- [ ] 로그인하지 않고 `/games` 접근 시 `/login`으로 이동한다.
-- [ ] 게임을 등록하면 목록 맨 앞에 이미지와 함께 나타난다.
-- [ ] 설명 없이 등록해도 정상 동작한다 (`description: null`).
-- [ ] 상세에서 수정·삭제가 되고 목록에 즉시 반영된다.
-- [ ] 잘못된 이미지 URL은 플레이스홀더로 표시된다.
-- [ ] Access Token 만료 후 요청 시 자동 재발급되어 요청이 성공한다.
-- [ ] 로그아웃 후 뒤로 가기로 보호 페이지에 접근할 수 없다.
-- [ ] 다른 사용자의 게임 ID로 접근하면 404 안내가 나온다.
-- [ ] 모바일(375px)과 데스크톱에서 레이아웃이 깨지지 않는다.
-
----
-
-## 10. 개발 순서
-
-1. 패키지 설치, `.env`, `types/api.ts`, axios 클라이언트
-2. Zustand 인증 store + 로그인/회원가입 화면 + 보호 라우트
-3. 토큰 재발급 인터셉터, 로그아웃
-4. TanStack Query 훅 + 게임 목록(이미지 카드)
-5. 상세 / 등록 / 수정 / 삭제
-6. 에러·로딩·빈 상태, 이미지 플레이스홀더, 반응형 마무리
+- 모바일 375px에서 화면 전체 가로 스크롤 없음(넓은 표는 표 안에서만 스크롤).
+- 이미지를 못 불러오면 플레이스홀더("이미지 없음").
+- `VITE_`로 시작하는 값은 빌드 결과에 그대로 들어가므로 서버 주소만 넣는다(비밀 값 금지).
+- 모든 소스 파일 맨 위에 출처 주석: `[예제 그대로]` / `[예제 수정] 바꾼 곳: …` / `[새로 작성]`.

@@ -1,3 +1,4 @@
+// [예제 그대로]
 import { Link, useNavigate } from "react-router";
 import { AuthForm } from "@/components/AuthForm";
 import { getErrorMessage, getErrorStatus } from "@/api/client";
