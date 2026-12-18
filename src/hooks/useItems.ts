@@ -16,9 +16,11 @@ export const itemKeys = {
   listings: (id: string, dealPct: number) => ["items", id, "listings", dealPct] as const,
 };
 
-/** 아이템 목록. 필터 스토어의 분류·검색어로 서버에 묻는다(정렬은 화면에서). */
-export function useItems(keyword: string) {
-  const category = useFilterStore((s) => s.category);
+/**
+ * 아이템 목록. 분류·검색어로 서버에 묻는다(정렬은 화면에서).
+ * 목록 화면은 필터 스토어 값을, 관심 아이템 폼은 (null, "")로 전체를 받는다.
+ */
+export function useItems(category: string | null, keyword: string) {
   return useQuery({
     queryKey: itemKeys.list(category, keyword),
     queryFn: () => itemsApi.getAll({ category, keyword }),

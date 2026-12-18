@@ -1,6 +1,6 @@
 // [새로 작성] 아이템 상세 화면 (UC2). 로딩·에러·404 처리는 예제 GameDetailPage를 따랐다.
 import { Link, useParams } from "react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, StarIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,17 +54,24 @@ export default function ItemDetailPage() {
         목록으로
       </Link>
 
-      <div className="flex items-center gap-4">
-        <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted/40 p-2">
-          <ItemImage src={item.image} alt={item.name} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-2xl font-bold break-words sm:text-3xl">{item.name}</h1>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <Badge variant="secondary">{item.category}</Badge>
-            {item.latestDate && <span>기준일 {formatDay(item.latestDate)}</span>}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <div className="size-20 shrink-0 overflow-hidden rounded-xl border bg-muted/40 p-2">
+            <ItemImage src={item.image} alt={item.name} />
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="text-2xl font-bold break-words sm:text-3xl">{item.name}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <Badge variant="secondary">{item.category}</Badge>
+              {item.latestDate && <span>기준일 {formatDay(item.latestDate)}</span>}
+            </div>
           </div>
         </div>
+        {/* 로그인하지 않았으면 보호 라우트가 로그인으로 보내고, 로그인 뒤 이 아이템이 골라진 등록 폼으로 돌아온다 */}
+        <Link to={`/watches/new?itemId=${item.id}`} className={buttonVariants({ size: "lg" })}>
+          <StarIcon />
+          관심 등록
+        </Link>
       </div>
 
       <PriceSummary item={item} />

@@ -77,6 +77,59 @@ export interface Listing {
   isDeal: boolean;
 }
 
+/**
+ * 관심 아이템 — GET /api/v1/watches (화면에 바로 쓰도록 아이템 정보와 추천 수가 붙어 온다)
+ * 예: 고통의 근원, 18성 이상·잠재 21% 이상·목표가 100억 → dealCount 3
+ */
+export interface Watch {
+  id: string;
+  createdAt: string;
+  itemId: string;
+  itemName: string;
+  itemImage: string;
+  category: string;
+  /** 목표가(메소). 없으면 할인율로만 추천 */
+  maxPrice: number | null;
+  minStarforce: number;
+  minOptionPct: number;
+  memo: string | null;
+  /** 시세. 체결이 없으면 null */
+  marketPrice: number | null;
+  /** 조건(성·잠재 %)에 맞는 최신 매물 중 최저가. 없으면 null */
+  lowestMatchingPrice: number | null;
+  /** 추천 매물 수 (요청한 할인율 기준으로 셈) */
+  dealCount: number;
+}
+
+/** 관심 아이템 등록·수정 공통 요청 본문 */
+export interface WatchInput {
+  itemId: string;
+  maxPrice: number | null;
+  minStarforce: number;
+  minOptionPct: number;
+  memo: string | null;
+}
+
+/** 추천 매물 — GET /api/v1/watches/deals (할인율 큰 순) */
+export interface Deal {
+  watchId: string;
+  watchMemo: string | null;
+  itemId: string;
+  itemName: string;
+  itemImage: string;
+  listingId: string;
+  price: number;
+  starforce: number;
+  potentialGrade: string | null;
+  potential: string | null;
+  additional: string | null;
+  optionPct: number;
+  marketPrice: number | null;
+  discountPct: number | null;
+  /** 추천 이유. 예: ["목표가 이하", "시세보다 26.4% 쌈"] */
+  reasons: string[];
+}
+
 export interface ErrorResponse {
   timestamp: string;
   status: number;

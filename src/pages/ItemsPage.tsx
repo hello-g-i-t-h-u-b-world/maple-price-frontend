@@ -33,7 +33,8 @@ export default function ItemsPage() {
   const keyword = useFilterStore((s) => s.keyword);
   const sort = useFilterStore((s) => s.sort);
   const reset = useFilterStore((s) => s.reset);
-  const { data: items, isPending, isError, error, refetch } = useItems(keyword);
+  const category = useFilterStore((s) => s.category);
+  const { data: items, isPending, isError, error, refetch } = useItems(category, keyword);
   const latestDate = items?.find((i) => i.latestDate)?.latestDate;
 
   return (
