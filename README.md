@@ -5,7 +5,7 @@
 
 | | 주소 |
 |---|---|
-| 프론트 (Vercel) | (배포 후 추가) |
+| 프론트 (Vercel) | https://maple-price-frontend.vercel.app |
 | 백엔드 API (Render) | https://maple-price-backend.onrender.com — 무료 요금제라 한동안 요청이 없으면 잠들어 첫 요청에 2~3분 걸립니다 |
 
 ## 기능 (Use Case)
@@ -50,7 +50,7 @@ pnpm dev                # http://localhost:5173
 
 1. Vercel에서 이 저장소를 가져오고, Environment Variables에 `VITE_API_BASE_URL=https://maple-price-backend.onrender.com`을 넣습니다.
 2. `vercel.json`이 모든 경로를 `index.html`로 보내서 `/items/...`에서 새로고침해도 404가 나지 않습니다.
-3. 배포 주소를 Render 백엔드의 `CORS_ORIGIN`에 쉼표로 이어 붙입니다 (예: `http://localhost:5173,https://<프로젝트>.vercel.app`).
+3. 배포 주소를 Render 백엔드의 `CORS_ORIGIN`에 쉼표로 이어 붙입니다 (이 프로젝트: `http://localhost:5173,https://maple-price-frontend.vercel.app`).
 
 ## 폴더 구조
 
